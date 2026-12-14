@@ -42,6 +42,9 @@ class FakeCloud(BaseAdapter):
         self.run_error = ""
         self.reverser_status = None
         self.reverser_rejection = None
+        # Joe Sandbox account quota and earlier uploads that reconciliation can find.
+        self.quota_left = 100
+        self.uploads = []
 
     def close(self):
         pass
@@ -82,6 +85,18 @@ class FakeCloud(BaseAdapter):
             if parse_qs(request.body)["webid"] == ["r-test"]:
                 data = {"data": {"webid": "r-test", "status": self.reverser_status,
                                  "threatname": self.reverser_name, "runs": [{"detection": "malicious", "score": 99}]}}
+        elif path == "/api/v2/account/info":
+            data = {"data": {"type": "ultimate", "quota": {"daily": {"remaining": self.quota_left, "limit": 100}}}}
+        elif path == "/api/v2/analysis/search":
+            data = {"data": self.uploads}
+        elif path == "/api/v2/submission/list":
+            data = {"data": [{"submission_id": 701}] if self.uploads else []}
+        elif path == "/alerts/entities/alerts/v2":
+            # Read back the comments the fake has recorded for each requested alert.
+            ids = json.loads(request.body)["composite_ids"]
+            data = {"resources": [{"composite_id": alert, "comments": [
+                {"value": note["action_parameters"][0]["value"]} for note in self.notes if note["composite_ids"] == [alert]]}
+                for alert in ids]}
         elif path == "/alerts/entities/alerts/v3":
             self.notes.append(json.loads(request.body))
             if self.note_timeout:
@@ -102,7 +117,7 @@ class WorkflowTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name)
-        config = (ROOT / "config.example.toml").read_text()
+        config = (ROOT / "tests" / "fixture_config.toml").read_text()
         for key in ("client_id", "client_secret", "cloud_api_key"):
             config = config.replace(f'{key} = ""', f'{key} = "example"')
         self.config_file = self.path / "config.toml"
@@ -281,13 +296,13 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(len(self.http.notes), 2)
 
     def test_lost_comment_response_does_not_duplicate(self):
+        # The comments arrived although their replies were lost; reading them back on the alert settles both.
         self.http.note_timeout = True
         self.run_polls(4)
         self.restart()
-        for alert_id in ("alert-1", "alert-2"):
-            self.worker.resolve(alert_id, "posted")
         self.run_polls()
         self.assertEqual(len(self.http.notes), 2)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM alerts WHERE phase='done'").fetchone()[0], 2)
 
     def test_errored_run_does_not_establish_a_clean_verdict(self):
         self.http.verdict, self.http.run_error = "clean", "analysis incomplete"

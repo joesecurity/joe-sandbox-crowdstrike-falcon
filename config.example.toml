@@ -4,6 +4,7 @@ client_id = ""
 client_secret = ""
 initial_lookback_hours = 24
 post_alert_comments = true
+discovery_overlap_minutes = 30
 
 [joe_sandbox]
 cloud_api_url = "https://jbxcloud.joesecurity.org/api"
