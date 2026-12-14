@@ -23,7 +23,7 @@ class FalconHttpsTest(unittest.TestCase):
             subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                             "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
                             "-keyout", str(key), "-out", str(cert)], check=True, capture_output=True)
-            template = (ROOT / "config.example.toml").read_text()
+            template = (ROOT / "tests" / "fixture_config.toml").read_text()
             for name, value in (("client_id", CLIENT_ID), ("client_secret", CLIENT_SECRET),
                                 ("cloud_api_key", "mock-joe")):
                 template = template.replace(f'{name} = ""', f'{name} = "{value}"')

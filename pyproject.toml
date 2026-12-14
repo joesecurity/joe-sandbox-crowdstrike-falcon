@@ -4,13 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "joe-sandbox-crowdstrike"
-version = "0.1.0"
+version = "0.2.0"
 description = "Docker connector between CrowdStrike Falcon and Joe Sandbox Cloud"
 requires-python = ">=3.11"
-dependencies = ["requests==2.32.5"]
+dependencies = ["requests==2.33.1"]
 
 [project.scripts]
 joe-falcon = "joe_falcon.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.bandit]
+# Tests use fake credentials, assert, and openssl via subprocess by design; scan production code only.
+exclude_dirs = ["tests"]

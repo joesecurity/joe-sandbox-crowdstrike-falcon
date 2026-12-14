@@ -7,6 +7,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 45s
+    # Optional: supply credentials from the environment instead of config.toml. Empty values are ignored.
+    environment:
+      FALCON_CLIENT_ID: ${FALCON_CLIENT_ID:-}
+      FALCON_CLIENT_SECRET: ${FALCON_CLIENT_SECRET:-}
+      JOE_SANDBOX_API_KEY: ${JOE_SANDBOX_API_KEY:-}
     volumes:
       - ./config.toml:/app/config.toml:ro
       - state:/data
